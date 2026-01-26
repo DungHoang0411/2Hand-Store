@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "458247212210",
+    "firebase_url": "https://ctool2-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "ctool2",
+    "storage_bucket": "ctool2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:458247212210:android:5e5ca7b1412c5956c54dab",
+        "android_client_info": {
+          "package_name": "com.example.ctool"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBVVHsNIShNRvGdYmIrk7-7d5EStyjedMk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
