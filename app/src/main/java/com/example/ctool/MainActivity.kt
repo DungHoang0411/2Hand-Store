@@ -5,31 +5,25 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
@@ -37,9 +31,28 @@ import com.google.firebase.auth.FirebaseAuth
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val auth = FirebaseAuth.getInstance()
+        if (auth.currentUser != null) {
+            startActivity(Intent(this, HomeActivity::class.java))
+            finish()
+            return
+        }
+
         setContent {
             MaterialTheme {
-                LoginScreen()
+                // Ép dùng nền trắng bất kể máy đang ở chế độ Dark/Light mode
+                Surface(modifier = Modifier.fillMaxSize(), color = Color.White) {
+                    LoginScreen(
+                        onNavigateToHome = {
+                            startActivity(Intent(this, HomeActivity::class.java))
+                            finish()
+                        },
+                        onNavigateToRegister = {
+                            startActivity(Intent(this, RegisterActivity::class.java))
+                        }
+                    )
+                }
             }
         }
     }
@@ -47,166 +60,169 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LoginScreen() {
-    val context = LocalContext.current
-    val auth = FirebaseAuth.getInstance()
-
-    // State quản lý dữ liệu nhập vào
+fun LoginScreen(onNavigateToHome: () -> Unit, onNavigateToRegister: () -> Unit) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
-    var passwordVisible by remember { mutableStateOf(false) }
+    val auth = FirebaseAuth.getInstance()
+    val context = LocalContext.current
 
-    // --- CẤU HÌNH MÀU SẮC ---
-    val cyanColor = Color(0xFF00BCD4) // Màu nút Sign In
-    val pinkColor = Color(0xFFE91E63) // Màu nút Đăng ký nhanh
-    val blackText = Color.Black
+    // Mã màu chủ đạo từ ảnh mẫu (Cam sáng)
+    val primaryOrange = Color(0xFFFF7A00)
 
-    // Tự động chuyển trang nếu đã đăng nhập trước đó
-    LaunchedEffect(Unit) {
-        if (auth.currentUser != null) {
-            context.startActivity(Intent(context, HomeActivity::class.java))
-            (context as? ComponentActivity)?.finish()
+    Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
+
+        // 1. VẼ MẢNG MÀU GRADIENT GÓC TRÊN BÊN PHẢI (Y HỆT ẢNH MẪU)
+        Canvas(modifier = Modifier.fillMaxWidth().height(300.dp)) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFFFFDAB9).copy(alpha = 0.6f), Color.Transparent),
+                    center = Offset(size.width, 0f), // Tâm ở góc trên cùng bên phải
+                    radius = size.width * 0.8f
+                ),
+                center = Offset(size.width, 0f),
+                radius = size.width * 0.8f
+            )
         }
-    }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.White)
-            .padding(horizontal = 30.dp)
-    ) {
         Column(
-            modifier = Modifier.align(Alignment.Center),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // --- PHẦN LOGO ---
-            Box(
-                modifier = Modifier
-                    .size(130.dp)
-                    .border(width = 4.dp, brush = Brush.linearGradient(listOf(cyanColor, pinkColor)), shape = CircleShape)
-                    .padding(15.dp),
-                contentAlignment = Alignment.Center
+            Spacer(modifier = Modifier.height(100.dp))
+
+            // 2. HEADER: TIÊU ĐỀ & ĐĂNG KÝ
+            Text(
+                text = "Đăng nhập",
+                fontSize = 32.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color.Black
+            )
+
+            Row(
+                modifier = Modifier.padding(top = 8.dp, bottom = 48.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Hãy đảm bảo bạn đã có file ảnh 'logo.png' trong thư mục res/drawable
-                // Nếu chưa có, code sẽ báo đỏ ở chữ R.drawable.logo
-                Image(
-                    painter = painterResource(id = R.drawable.ctool),
-                    contentDescription = "App Logo",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().clip(CircleShape)
+                Text("Chưa có tài khoản? ", color = Color.Gray, fontSize = 14.sp)
+                Text(
+                    text = "Đăng ký",
+                    color = primaryOrange,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    modifier = Modifier.clickable { onNavigateToRegister() }
                 )
             }
 
-            Spacer(modifier = Modifier.height(50.dp))
-
-            // --- Ô NHẬP EMAIL ---
-            TextField(
+            // 3. KHU VỰC NHẬP LIỆU (BO TRÒN MỀM MẠI)
+            OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = { Text("Username / Email", color = Color.Gray) },
-                textStyle = TextStyle(color = blackText, fontSize = 16.sp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    focusedIndicatorColor = cyanColor,
-                    unfocusedIndicatorColor = Color.LightGray,
-                    cursorColor = cyanColor
-                ),
+                placeholder = { Text("Email / Số điện thoại", color = Color.LightGray) }, // Dùng placeholder như ảnh mẫu
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                shape = RoundedCornerShape(50), // Bo tròn toàn phần (viên thuốc)
+                singleLine = true,
+                colors = TextFieldDefaults.outlinedTextFieldColors(
+                    focusedBorderColor = primaryOrange,
+                    unfocusedBorderColor = Color(0xFFEEEEEE),
+                    containerColor = Color.Transparent,
+                    cursorColor = primaryOrange
+                )
             )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // --- Ô NHẬP PASSWORD ---
-            TextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text("Password", color = Color.Gray) },
-                textStyle = TextStyle(color = blackText, fontSize = 16.sp),
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
-                    val image = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        Icon(imageVector = image, contentDescription = null, tint = Color.Gray)
-                    }
-                },
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    focusedIndicatorColor = cyanColor,
-                    unfocusedIndicatorColor = Color.LightGray,
-                    cursorColor = cyanColor
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-
-            Spacer(modifier = Modifier.height(40.dp))
-
-            // --- NÚT SIGN IN (MÀU XANH) ---
-            if (isLoading) {
-                CircularProgressIndicator(color = cyanColor)
-            } else {
-                Button(
-                    onClick = {
-                        if (email.isNotBlank() && password.isNotBlank()) {
-                            isLoading = true
-                            auth.signInWithEmailAndPassword(email.trim(), password.trim())
-                                .addOnCompleteListener { task ->
-                                    isLoading = false
-                                    if (task.isSuccessful) {
-                                        Toast.makeText(context, "Đăng nhập thành công!", Toast.LENGTH_SHORT).show()
-                                        context.startActivity(Intent(context, HomeActivity::class.java))
-                                        (context as? ComponentActivity)?.finish()
-                                    } else {
-                                        Toast.makeText(context, "Lỗi: ${task.exception?.message}", Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                        } else {
-                            Toast.makeText(context, "Vui lòng nhập đầy đủ thông tin", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(55.dp)
-                        .shadow(elevation = 6.dp, shape = RoundedCornerShape(50)),
-                    colors = ButtonDefaults.buttonColors(containerColor = cyanColor),
-                    shape = RoundedCornerShape(50)
-                ) {
-                    Text("Sign In", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                }
-            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // --- NÚT ĐĂNG KÝ NHANH (MÀU HỒNG - MỚI THÊM) ---
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                placeholder = { Text("Mật khẩu", color = Color.LightGray) },
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(50),
+                singleLine = true,
+                colors = TextFieldDefaults.outlinedTextFieldColors(
+                    focusedBorderColor = primaryOrange,
+                    unfocusedBorderColor = Color(0xFFEEEEEE),
+                    containerColor = Color.Transparent,
+                    cursorColor = primaryOrange
+                )
+            )
+
+            // QUÊN MẬT KHẨU (Lệch trái như ảnh mẫu)
+            Box(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, start = 12.dp, bottom = 32.dp)) {
+                Text(
+                    text = "Quên mật khẩu?",
+                    color = primaryOrange,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.align(Alignment.CenterStart).clickable { /* Xử lý quên MK */ }
+                )
+            }
+
+            // 4. NÚT ĐĂNG NHẬP
             Button(
                 onClick = {
-                    // Chuyển sang màn hình Đăng ký
-                    context.startActivity(Intent(context, RegisterActivity::class.java))
+                    if (email.isNotEmpty() && password.isNotEmpty()) {
+                        isLoading = true
+                        auth.signInWithEmailAndPassword(email, password)
+                            .addOnCompleteListener { task ->
+                                isLoading = false
+                                if (task.isSuccessful) {
+                                    onNavigateToHome()
+                                } else {
+                                    Toast.makeText(context, "Đăng nhập thất bại!", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                    } else {
+                        Toast.makeText(context, "Vui lòng nhập đủ thông tin", Toast.LENGTH_SHORT).show()
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(55.dp) // Kích thước bằng nút Sign In
-                    .shadow(elevation = 6.dp, shape = RoundedCornerShape(50)),
-                colors = ButtonDefaults.buttonColors(containerColor = pinkColor), // Màu hồng nổi bật
-                shape = RoundedCornerShape(50)
+                    .height(56.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = primaryOrange),
+                shape = RoundedCornerShape(50) // Bo tròn như ảnh mẫu
             ) {
-                Text("Đăng ký nhanh", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                if (isLoading) {
+                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                } else {
+                    Text("Đăng nhập", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            // 5. KHU VỰC MẠNG XÃ HỘI (Footer giống bản thiết kế)
+            Text(
+                text = "hoặc đăng nhập bằng mạng xã hội",
+                color = Color.Gray,
+                fontSize = 12.sp
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Icon giả lập Google
+                SocialIconPlaceHolder(icon = Icons.Default.Email)
+                // Icon giả lập Apple/Facebook
+                SocialIconPlaceHolder(icon = Icons.Default.Lock)
             }
         }
+    }
+}
 
-        // --- ICON THÔNG TIN (GÓC DƯỚI) ---
-        Icon(
-            imageVector = Icons.Default.Info,
-            contentDescription = null,
-            tint = Color.LightGray,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(20.dp)
-                .size(24.dp)
-        )
+// Hàm hỗ trợ vẽ nút bấm mạng xã hội
+@Composable
+fun SocialIconPlaceHolder(icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Surface(
+        modifier = Modifier.size(48.dp).clickable { },
+        shape = CircleShape,
+        color = Color.White,
+        shadowElevation = 2.dp // Tạo độ nổi nhẹ
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = Color.DarkGray, modifier = Modifier.size(24.dp))
+        }
     }
 }

@@ -31,5 +31,11 @@
         <activity android:name=".HomeActivity" />
         <activity android:name=".AddTaskActivity" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".TaskDetailActivity" android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ProductDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ChatActivity"
+            android:exported="false" />
     </application>
 </manifest>
